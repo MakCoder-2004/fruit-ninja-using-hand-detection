@@ -8,42 +8,93 @@ body,html {
 		margin: 0;
 		padding: 0;
 		background-color: #000;
-		
+		overflow: hidden;
 	}
 #bottom{
-	
 	background-image: url(assets/bg.jpg);
 }
-
-#fork{
-	display: block;
-	position: absolute;
-	right: 0;
-	top: 0;
-	width: 149px;
-	height: 149px;
-	cursor: pointer;
-	background-image: url(assets/forkme.png);
-	z-index: 0;
-}
-#info a{
-	color: #666666;
-}
-#info
+#gameContainer
 {
-	display:block;
-	position: absolute; 
-	left: 50%;
-	top: 50%;
+	position: absolute;
 	width: 750px;
 	height: 500px;
-	margin: -270px auto auto -375px;
-	color:#555555;
-	font-size:13px;
-}
-#loading{
-	position: absolute; 
+	left: 50%;
+	top: 50%;
+	margin-left: -375px;
+	margin-top: -250px;
 	z-index: 0;
+	background: #000;
+}
+#gameContainer.fullscreen
+{
+	left: 0;
+	top: 0;
+	margin: 0;
+	transform-origin: top left;
+}
+.canvas
+{
+	display:none;
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 0;
+}
+#cameraPreview
+{
+	display: block;
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	width: 160px;
+	height: 120px;
+	border: 2px solid #333;
+	border-radius: 4px;
+	z-index: 10;
+	opacity: 0.8;
+}
+#cameraStatus
+{
+	display: block;
+	position: absolute;
+	right: 10px;
+	bottom: 134px;
+	padding: 2px 8px;
+	background: rgba(0,0,0,0.7);
+	color: #00ff00;
+	font-family: Courier, monospace;
+	font-size: 12px;
+	border-radius: 4px;
+	z-index: 10;
+}
+#fullscreenBtn
+{
+	display: block;
+	position: absolute;
+	left: 10px;
+	bottom: 10px;
+	padding: 6px 12px;
+	background: rgba(0,0,0,0.7);
+	color: #00ff00;
+	font-family: Courier, monospace;
+	font-size: 12px;
+	border: 1px solid #333;
+	border-radius: 4px;
+	cursor: pointer;
+	z-index: 10;
+	outline: none;
+}
+#fullscreenBtn:hover
+{
+	background: rgba(30,30,30,0.9);
+	border-color: #00ff00;
+}
+#loading
+{
+	position: absolute;
+	z-index: 11;
 	left: 50%;
 	top: 50%;
 	width: 32px;
@@ -51,30 +102,18 @@ body,html {
 	margin: -16px auto auto -16px;
 	background-image: url(assets/loading.gif);
 }
-.canvas{
+video
+{
 	display:none;
-	position: absolute; 
+	position: absolute;
 	z-index: 0;
-	left: 50%;
-	top: 50%;
-	width: 750px;
-	height: 500px;
-	margin: -250px auto auto -375px;
-	
-}
-video{
-	display:none;
-	position: absolute; 
-	z-index: 0;
-	left: 50%;
-	top: 50%;
-	width: 150px;
-	height: 100px;
-	margin: -250px auto auto -375px;
-	
+	left: 0;
+	top: 0;
+	width: 1px;
+	height: 1px;
 }
 </style>
-<title>Fruit Ninja HTML5 Canvas</title>
+<title>Fruit Ninja</title>
 <script src="js/libs/preloadjs-0.6.0.min.js"></script>
 <script src="js/libs/soundjs-0.6.0.min.js"></script>
 <script src="js/libs/TweenLite.min.js"></script>
@@ -83,6 +122,11 @@ video{
 <script src="js/libs/dat.gui.min.js"></script>
 <script src="js/libs/Stats.js"></script>
 <script src="js/libs/utils.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
 <script src="js/src/FruitGame.js"></script>
 <script src="js/src/Assets.js"></script>
@@ -95,20 +139,20 @@ video{
 <script src="js/src/Module_blade.js"></script>
 <script src="js/src/Module_ui.js"></script>
 <script src="js/src/Main.js"></script>
-<script src="js/src/ShadowRenderer.js"></script>
 <script src="js/src/HandTracking.js"></script>
-<script type="text/javascript" src="js-handtracking/src/cv.js"></script> 
-<script type="text/javascript" src="js-handtracking/src/handtracking.js"></script> 
 </head>
 <body>
-<a id="fork" href="https://github.com/huningxin/spp.js" target="_blank"></a>
-<div id="info" style="display:none">Fruit Ninja for HTML5 canvas,Developed using the <a href="https://github.com/flashhawk/spp.js" target="_blank"> spp.js </a>open source engine。<a href="https://github.com/flashhawk/spp.js/tree/master/examples/FruitNinja" target="_blank">source download</a>. Powered with <a href="http://w3c.github.io/mediacapture-depth/" target="_blank">Media Capture Depth Extension API</a></div>
-<canvas class="canvas" id="bottom" style="display:none">Your borwser does not suport html5 canvans!</canvas>
-<canvas class="canvas" id="shadow" style="display:none">Your borwser does not suport html5 canvans!</canvas>
-<canvas class="canvas" id="middle" style="display:none">Your borwser does not suport html5 canvans!</canvas>
-<canvas class="canvas" id="top" style="display:none">Your borwser does not suport html5 canvans!</canvas>
-<canvas id="canvas" style="width:320px; height:240px; border:1px solid black; display:none" width="320" height="240" style="display:none"></canvas>
+<div id="gameContainer">
+	<canvas class="canvas" id="bottom" style="display:none">Your borwser does not suport html5 canvans!</canvas>
+	<canvas class="canvas" id="shadow" style="display:none">Your borwser does not suport html5 canvans!</canvas>
+	<canvas class="canvas" id="middle" style="display:none">Your borwser does not suport html5 canvans!</canvas>
+	<canvas class="canvas" id="top" style="display:none">Your borwser does not suport html5 canvans!</canvas>
+	<canvas id="canvas" width="320" height="240" style="position:absolute;left:0;top:0;width:1px;height:1px;display:none;"></canvas>
+</div>
 <div id="loading" style="display:block" ></div>
-<video id="depth" autoplay="true" style="display:none;" src=""></video>
+<button id="fullscreenBtn" type="button">FULLSCREEN</button>
+<video id="depth" autoplay="true" style="display:none;" src="" playsinline></video>
+<canvas id="cameraPreview" width="160" height="120" style="display:none"></canvas>
+<div id="cameraStatus" style="display:none">CAMERA: OFF</div>
 </body>
 </html>

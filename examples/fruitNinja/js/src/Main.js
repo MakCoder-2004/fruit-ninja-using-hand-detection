@@ -10,7 +10,6 @@ function loadAssets()
 function init()
 {
 	document.getElementById("loading").style.display='none';
-	document.getElementById("info").style.display='block';
 	
 	//canvas
 	topCanvas=document.getElementById("top");
@@ -72,9 +71,10 @@ function init()
 	// Use hand tracking or mouse to control
 	topCanvas.addEventListener('mousemove', mousemove, false);
 	handtracking = new HandTracking(topCanvas.width, topCanvas.height);
-  handtracking.tracker.params.simple = true;
 	handtracking.addEventListener('handmove', handmove);
-	
+  
+	initFullscreenButton();
+
   render();
 	enterGame();
 	
@@ -164,18 +164,8 @@ function replay(e)
 
 //mouse event
 function mousemove(e) {
-
-	// Get the mouse position relative to the canvas element.
-	if (e.layerX || e.layerX == 0)
-	{
-		// Firefox
-		mouse.x = e.layerX;
-		mouse.y = e.layerY;
-	} else if (e.offsetX || e.offsetX == 0)
-	{ // Opera
-		mouse.x = e.offsetX;
-		mouse.y = e.offsetY;
-	};
+	mouse.x = e.offsetX;
+	mouse.y = e.offsetY;
 	buildBladeParticle(mouse.x, mouse.y);
 };
 //hand tracking event
@@ -208,8 +198,7 @@ function render()
 var GameControl = {
   message: 'Game Control',
   moveThreshold: 5,
-  depthThreshold: 70,
-  displayShadow: true,
+  displayCamera: true,
   mirror: true,
 };
 
@@ -217,17 +206,76 @@ function initControl() {
   var gui = new dat.GUI();
   gui.add(GameControl, 'message');
   gui.add(GameControl, 'moveThreshold', 0, 10).step(1.0);
-  gui.add(GameControl, 'depthThreshold', 10, 255).step(1.0).onChange(function(value) {
-    handtracking.tracker.params.depthThreshold = value;
+  gui.add(GameControl, 'displayCamera').onChange(function(value) {
+    var preview = document.getElementById("cameraPreview");
+    var status = document.getElementById("cameraStatus");
+    if (preview) preview.style.display = value ? "block" : "none";
+    if (status) status.style.display = value ? "block" : "none";
   });
-  gui.add(GameControl, 'displayShadow').onChange(function(value) {
-    var shadowCanvas = document.getElementById("shadow");
-    if (value)
-       shadowCanvas.style.display="block";
-    else
-       shadowCanvas.style.display="none";
+  gui.add(GameControl, 'mirror').onChange(function(value) {
+    if (handtracking) handtracking.mirror = value;
   });
-  gui.add(GameControl, 'mirror');
   gui.close();
 };
+
+function initFullscreenButton() {
+  var btn = document.getElementById("fullscreenBtn");
+  if (!btn) return;
+  btn.addEventListener("click", function() {
+    toggleFullscreen();
+  });
+  window.addEventListener("resize", function() {
+    if (isFullscreen()) applyGameScale();
+  });
+  document.addEventListener("fullscreenchange", onFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+  document.addEventListener("mozfullscreenchange", onFullscreenChange);
+  document.addEventListener("MSFullscreenChange", onFullscreenChange);
+}
+
+function onFullscreenChange() {
+  updateFullscreenLabel();
+  applyGameScale();
+}
+
+function updateFullscreenLabel() {
+  var btn = document.getElementById("fullscreenBtn");
+  if (!btn) return;
+  btn.textContent = isFullscreen() ? "EXIT FULLSCREEN" : "FULLSCREEN";
+}
+
+function isFullscreen() {
+  return !!(document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            document.mozFullScreenElement ||
+            document.msFullscreenElement);
+}
+
+function applyGameScale() {
+  var container = document.getElementById("gameContainer");
+  if (!container) return;
+  if (isFullscreen()) {
+    container.className = "fullscreen";
+    var sx = window.innerWidth / 750;
+    var sy = window.innerHeight / 500;
+    container.style.transform = "scale(" + sx + "," + sy + ")";
+  } else {
+    container.className = "";
+    container.style.transform = "none";
+  }
+}
+
+function toggleFullscreen() {
+  var doc = document.documentElement;
+  if (isFullscreen()) {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
+    else if (document.msExitFullscreen) document.msExitFullscreen();
+  } else {
+    var req = doc.requestFullscreen || doc.webkitRequestFullscreen || doc.mozRequestFullScreen || doc.msRequestFullscreen;
+    if (req) req.call(doc);
+  }
+  applyGameScale();
+}
 
